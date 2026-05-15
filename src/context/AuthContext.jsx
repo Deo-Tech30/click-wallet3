@@ -7,7 +7,7 @@ import {
 
 import {
   doc,
-  getDoc,
+  onSnapshot,
 } from "firebase/firestore";
 
 import {
@@ -19,86 +19,67 @@ import {
   onAuthStateChanged,
 } from "firebase/auth";
 
+const AuthContext = createContext();
 
-const AuthContext =
-  createContext();
+export const AuthProvider = ({ children }) => {
 
-
-export const AuthProvider =
-  ({ children }) => {
-
-  const [currentUser,
-    setCurrentUser] =
-    useState(null);
-
-  const [userProfile,
-    setUserProfile] =
-    useState(null);
-
-  const [loading,
-    setLoading] =
-    useState(true);
-
+  const [currentUser, setCurrentUser] = useState(null);
+  const [userProfile, setUserProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
 
-    const unsubscribe =
-      onAuthStateChanged(
-        auth,
-        async (user) => {
+    let unsubscribeProfile = null;
 
-          if (user) {
+    const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
 
-            setCurrentUser(user);
+      // cleanup previous listener first
+      if (unsubscribeProfile) {
+        unsubscribeProfile();
+        unsubscribeProfile = null;
+      }
 
-            // GET FIRESTORE PROFILE
-            const userDoc =
-              await getDoc(
-                doc(
-                  db,
-                  "users",
-                  user.uid
-                )
-              );
+      if (user) {
 
-            if (userDoc.exists()) {
+        setCurrentUser(user);
 
-              setUserProfile(
-                userDoc.data()
-              );
-            }
+        const userRef = doc(db, "users", user.uid);
 
+        unsubscribeProfile = onSnapshot(userRef, (snapshot) => {
+
+          if (snapshot.exists()) {
+            setUserProfile(snapshot.data());
           } else {
-
-            setCurrentUser(null);
             setUserProfile(null);
           }
 
           setLoading(false);
-        }
-      );
+        });
 
-    return unsubscribe;
+      } else {
+
+        setCurrentUser(null);
+        setUserProfile(null);
+        setLoading(false);
+      }
+    });
+
+    return () => {
+      unsubscribeAuth();
+      if (unsubscribeProfile) unsubscribeProfile();
+    };
 
   }, []);
 
-
   return (
-    <AuthContext.Provider
-      value={{
-        currentUser,
-        userProfile,
-      }}
-    >
-      {
-        !loading &&
-        children
-      }
+    <AuthContext.Provider value={{
+      currentUser,
+      userProfile,
+      loading, // IMPORTANT: expose loading for guards
+    }}>
+      {children}
     </AuthContext.Provider>
   );
 };
 
-
-export const useAuth = () => {
-  return useContext(AuthContext);
-};
+export const useAuth = () => useContext(AuthContext);

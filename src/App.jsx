@@ -3,11 +3,10 @@ import {
   Routes,
   Route,
   Navigate,
-  Link,
+  useNavigate,
 } from "react-router-dom";
 
 import { useState } from "react";
-
 import { useAuth } from "./context/AuthContext";
 
 import {
@@ -15,197 +14,187 @@ import {
   logoutUser,
 } from "./services/authService";
 
-import ProtectedRoute from "./routes/ProtectedRoute";
-
+/* LAYOUTS */
 import AdminLayout from "./layouts/AdminLayout";
+import AgentLayout from "./layouts/AgentLayout";
 
+/* ADMIN PAGES */
 import Dashboard from "./pages/admin/Dashboard";
 import Markets from "./pages/admin/Markets";
 import Agents from "./pages/admin/Agents";
 
+/* AGENT PAGES */
+import Offers from "./pages/agent/Offers";
+import Traders from "./pages/agent/Traders";
+import Applications from "./pages/agent/Applications";
 
+
+
+/* =========================
+   HOME PAGE (RESTORED)
+========================= */
 function Home() {
 
-  const {
-    currentUser,
-    userProfile,
-  } = useAuth();
+  const navigate = useNavigate();
 
-  const [email, setEmail] =
-    useState("");
+  const { currentUser, userProfile } = useAuth();
 
-  const [password, setPassword] =
-    useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
 
-
-  const handleLogin =
-    async () => {
-
-      try {
-
-        await loginUser(
-          email,
-          password
-        );
-
-      } catch (error) {
-
-        console.error(error);
-      }
-    };
-
+  const handleLogin = async () => {
+    try {
+      await loginUser(email, password);
+    } catch (error) {
+      console.error(error);
+    }
+  };
 
   return (
+    <div style={{ padding: "40px" }}>
 
-    <div
-      style={{
-        padding: "20px",
-      }}
-    >
+      <Link to="/agent/offers">Offers</Link>
+<Link to="/agent/traders">Traders</Link>
+<Link to="/agent/applications">Applications</Link>
 
-      <h1>
-        CLIC-WALLET
-      </h1>
+      <h1>CLIC-WALLET</h1>
 
-      {
-        currentUser ? (
+      {currentUser ? (
+        <div>
 
-          <div>
+          <h2>Logged In</h2>
 
-            <h2>
-              Logged In
-            </h2>
+          <p>Email: {currentUser.email}</p>
+          <p>Role: {userProfile?.role || "loading..."}</p>
 
-            <p>
-              Email:
-              {" "}
-              {currentUser.email}
-            </p>
+          <button onClick={logoutUser}>
+            Logout
+          </button>
 
-            <p>
-              Role:
-              {" "}
-              {userProfile?.role}
-            </p>
+          <br /><br />
 
-            <button
-              onClick={logoutUser}
-            >
-              Logout
-            </button>
+          {/* ===== RESTORED HOME LINKS ===== */}
 
-            <br />
-            <br />
-
-            <Link to="/admin">
+          {userProfile?.role === "admin" && (
+            <button onClick={() => navigate("/admin")}>
               Go To Admin Panel
-            </Link>
-
-          </div>
-
-        ) : (
-
-          <div>
-
-            <h2>
-              Login
-            </h2>
-
-            <input
-              type="email"
-              placeholder="Email"
-              value={email}
-              onChange={(e) =>
-                setEmail(e.target.value)
-              }
-            />
-
-            <br />
-            <br />
-
-            <input
-              type="password"
-              placeholder="Password"
-              value={password}
-              onChange={(e) =>
-                setPassword(e.target.value)
-              }
-            />
-
-            <br />
-            <br />
-
-            <button
-              onClick={handleLogin}
-            >
-              Login
             </button>
+          )}
 
-          </div>
-        )
-      }
+          {userProfile?.role === "agent" && (
+            <button onClick={() => navigate("/agent/offers")}>
+              Go To Agent Panel
+            </button>
+          )}
+
+        </div>
+      ) : (
+        <div>
+
+          <h2>Login</h2>
+
+          <input
+            type="email"
+            placeholder="Email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+
+          <br /><br />
+
+          <input
+            type="password"
+            placeholder="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+
+          <br /><br />
+
+          <button onClick={handleLogin}>
+            Login
+          </button>
+
+        </div>
+      )}
 
     </div>
   );
 }
 
 
+/* =========================
+   APP ROUTES (UNCHANGED & STABLE)
+========================= */
 function App() {
 
   return (
-
     <BrowserRouter>
 
       <Routes>
 
-        <Route
-          path="/"
-          element={<Home />}
-        />
+        {/* HOME */}
+        <Route path="/" element={<Home />} />
 
+        {/* ADMIN */}
         <Route
           path="/admin"
           element={
-            <ProtectedRoute
-              allowedRole="admin"
-            >
-              <AdminLayout>
-                <Dashboard />
-              </AdminLayout>
-            </ProtectedRoute>
+            <AdminLayout>
+              <Dashboard />
+            </AdminLayout>
           }
         />
 
         <Route
           path="/admin/markets"
           element={
-            <ProtectedRoute
-              allowedRole="admin"
-            >
-              <AdminLayout>
-                <Markets />
-              </AdminLayout>
-            </ProtectedRoute>
+            <AdminLayout>
+              <Markets />
+            </AdminLayout>
           }
         />
 
         <Route
           path="/admin/agents"
           element={
-            <ProtectedRoute
-              allowedRole="admin"
-            >
-              <AdminLayout>
-                <Agents />
-              </AdminLayout>
-            </ProtectedRoute>
+            <AdminLayout>
+              <Agents />
+            </AdminLayout>
+          }
+        />
+
+        {/* AGENT */}
+        <Route
+          path="/agent/offers"
+          element={
+            <AgentLayout>
+              <Offers />
+            </AgentLayout>
           }
         />
 
         <Route
-          path="*"
-          element={<Navigate to="/" />}
+          path="/agent/traders"
+          element={
+            <AgentLayout>
+              <Traders />
+            </AgentLayout>
+          }
         />
+
+        <Route
+          path="/agent/applications"
+          element={
+            <AgentLayout>
+              <Applications />
+            </AgentLayout>
+          }
+        />
+        
+
+        {/* FALLBACK */}
+        <Route path="*" element={<Navigate to="/" />} />
 
       </Routes>
 

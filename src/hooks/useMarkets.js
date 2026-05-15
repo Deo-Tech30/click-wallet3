@@ -8,7 +8,7 @@ import {
 } from "../services/marketService";
 
 
-const useMarkets = () => {
+function useMarkets() {
 
   const [markets, setMarkets] =
     useState([]);
@@ -20,12 +20,13 @@ const useMarkets = () => {
   useEffect(() => {
 
     const unsubscribe =
-      subscribeToMarkets((data) => {
+      subscribeToMarkets(
+        (data) => {
 
-        setMarkets(data);
-
-        setLoading(false);
-      });
+          setMarkets(data);
+          setLoading(false);
+        }
+      );
 
     return () => unsubscribe();
 
@@ -36,6 +37,6 @@ const useMarkets = () => {
     markets,
     loading,
   };
-};
+}
 
 export default useMarkets;

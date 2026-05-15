@@ -1,7 +1,7 @@
 import Sidebar
 from "../components/admin/Sidebar";
 
-
+import { Link } from "react-router-dom";
 function AdminLayout({
   children,
 }) {

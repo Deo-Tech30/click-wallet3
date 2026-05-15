@@ -2,68 +2,30 @@ import {
   collection,
   addDoc,
   getDocs,
+  query,
+  where,
 } from "firebase/firestore";
 
 import { db } from "../firebase/config";
 
-const loanApplicationsCollection = collection(
-  db,
-  "loanApplications"
-);
-
-
-// CREATE LOAN APPLICATION
-export const createLoanApplication = async (
-  applicationData
-) => {
-  try {
-    const docRef = await addDoc(
-      loanApplicationsCollection,
-      {
-        ...applicationData,
-        appliedAt: new Date(),
-      }
-    );
-
-    console.log(
-      "Loan application created:",
-      docRef.id
-    );
-
-    return docRef;
-  } catch (error) {
-    console.error(
-      "Create loan application error:",
-      error
-    );
-  }
+export const createApplication = async (data) => {
+  return await addDoc(collection(db, "loanApplications"), {
+    ...data,
+    status: "pending",
+    createdAt: new Date(),
+  });
 };
 
+export const getAgentApplications = async (agentId) => {
+  const q = query(
+    collection(db, "loanApplications"),
+    where("agentId", "==", agentId)
+  );
 
-// GET LOAN APPLICATIONS
-export const getLoanApplications = async () => {
-  try {
-    const querySnapshot = await getDocs(
-      loanApplicationsCollection
-    );
+  const snap = await getDocs(q);
 
-    const applications = querySnapshot.docs.map(
-      (doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      })
-    );
-
-    console.log(
-      "Loan applications fetched:",
-      applications
-    );
-
-    return applications;
-  } catch (error) {
-    console.error(
-      "Fetch loan applications error:",
-      error
-    );
-  }
+  return snap.docs.map(doc => ({
+    id: doc.id,
+    ...doc.data()
+  }));
 };

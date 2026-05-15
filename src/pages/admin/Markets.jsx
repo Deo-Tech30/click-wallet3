@@ -7,6 +7,8 @@ import {
 import useMarkets
 from "../../hooks/useMarkets";
 
+import useAgents from "../../hooks/useAgents";
+
 
 function Markets() {
 
@@ -14,6 +16,10 @@ function Markets() {
     markets,
     loading,
   } = useMarkets();
+
+  const {
+  agents,
+} = useAgents();
 
   const [name, setName] =
     useState("");
@@ -105,12 +111,30 @@ function Markets() {
             <div
               key={market.id}
             >
+<div>
 
-              <p>
-                {market.name}
-                {" - "}
-                {market.district}
-              </p>
+  <p>
+    {market.name}
+    {" - "}
+    {market.district}
+  </p>
+
+  <p>
+    Agents Assigned:
+    {" "}
+    {
+      agents.filter(
+        (agent) =>
+          agent.marketId ===
+          market.id
+      ).length
+    }
+  </p>
+
+  <hr />
+
+</div>
+             
 
             </div>
           ))
