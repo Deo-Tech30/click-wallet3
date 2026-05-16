@@ -8,24 +8,94 @@ import {
 
 import { db } from "../firebase/config";
 
-export const createApplication = async (data) => {
-  return await addDoc(collection(db, "loanApplications"), {
-    ...data,
-    status: "pending",
-    createdAt: new Date(),
-  });
-};
 
-export const getAgentApplications = async (agentId) => {
-  const q = query(
-    collection(db, "loanApplications"),
-    where("agentId", "==", agentId)
-  );
+export const createApplication =
+  async (applicationData) => {
 
-  const snap = await getDocs(q);
+    await addDoc(
+      collection(
+        db,
+        "loanApplications"
+      ),
+      {
+        ...applicationData,
 
-  return snap.docs.map(doc => ({
-    id: doc.id,
-    ...doc.data()
-  }));
-};
+        createdAt:
+          new Date(),
+      }
+    );
+  };
+
+
+export const getAgentApplications =
+  async (agentId) => {
+
+    const q = query(
+      collection(
+        db,
+        "loanApplications"
+      ),
+      where(
+        "agentId",
+        "==",
+        agentId
+      )
+    );
+
+    const querySnapshot =
+      await getDocs(q);
+
+    return querySnapshot.docs.map(
+      (doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      })
+    );
+  };
+
+  import {
+  updateDoc,
+  doc,
+} from "firebase/firestore";
+
+export const getAllApplications =
+  async () => {
+
+    const querySnapshot =
+      await getDocs(
+        collection(
+          db,
+          "loanApplications"
+        )
+      );
+
+    return querySnapshot.docs.map(
+      (doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      })
+    );
+  };
+
+export const updateApplicationStatus =
+  async (
+    applicationId,
+    status,
+    extraData = {}
+  ) => {
+
+
+    await updateDoc(
+      doc(
+        db,
+        "loanApplications",
+        applicationId
+      ),
+      
+      {
+  status,
+  ...extraData,
+}
+
+    );
+  };

@@ -1,3 +1,5 @@
+import ApplicationManagement from "./pages/admin/ApplicationManagement";
+import Applications from "./pages/agent/Applications";
 import {
   BrowserRouter,
   Routes,
@@ -26,7 +28,6 @@ import Agents from "./pages/admin/Agents";
 /* AGENT PAGES */
 import Offers from "./pages/agent/Offers";
 import Traders from "./pages/agent/Traders";
-import Applications from "./pages/agent/Applications";
 
 
 
@@ -191,6 +192,15 @@ function App() {
             </AgentLayout>
           }
         />
+<Route
+  path="/admin/applications"
+  element={
+    <AdminLayout>
+      <ApplicationManagement />
+    </AdminLayout>
+  }
+/>
+
         
 
         {/* FALLBACK */}

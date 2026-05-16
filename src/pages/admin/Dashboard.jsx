@@ -1,58 +1,350 @@
-import useMarkets from "../../hooks/useMarkets";
+import {
+  useEffect,
+  useState,
+} from "react";
 
-import useAgents from "../../hooks/useAgents";
+import {
+  getDashboardStats,
+} from "../../services/dashboardService";
+
+import {
+  PieChart,
+  Pie,
+  Cell,
+  Tooltip,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  ResponsiveContainer,
+} from "recharts";
 
 
 function Dashboard() {
 
-  const {
-    markets,
-    loading: marketsLoading,
-  } = useMarkets();
+  const [stats, setStats] =
+    useState(null);
 
-  const {
-    agents,
-    loading: agentsLoading,
-  } = useAgents();
+
+  useEffect(() => {
+
+    loadStats();
+
+  }, []);
+
+
+  const loadStats =
+    async () => {
+
+      try {
+
+        const data =
+          await getDashboardStats();
+
+        setStats(data);
+
+      } catch (error) {
+
+        console.error(error);
+      }
+    };
+
+
+  if (!stats) {
+
+    return (
+      <p>
+        Loading Dashboard...
+      </p>
+    );
+  }
+
+
+  const pieData = [
+
+    {
+      name: "Approved",
+      value: stats.approvedLoans,
+    },
+
+    {
+      name: "Active",
+      value: stats.activeLoans,
+    },
+
+    {
+      name: "Completed",
+      value: stats.completedLoans,
+    },
+  ];
+
+
+  const barData = [
+
+    {
+      name: "Applications",
+      value: stats.totalApplications,
+    },
+
+    {
+      name: "Approved",
+      value: stats.approvedLoans,
+    },
+
+    {
+      name: "Active",
+      value: stats.activeLoans,
+    },
+
+    {
+      name: "Completed",
+      value: stats.completedLoans,
+    },
+  ];
 
 
   return (
 
-    <div>
+    <div
+      style={{
+        padding: "30px",
+        background: "#f4f6f9",
+        minHeight: "100vh",
+      }}
+    >
 
       <h1>
-        ADMIN DASHBOARD
+        Admin Dashboard
       </h1>
 
-      <hr />
 
-      {
-        marketsLoading ||
-        agentsLoading ? (
+      {/* METRIC CARDS */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns:
+            "repeat(3, 1fr)",
+          gap: "20px",
+          marginTop: "30px",
+        }}
+      >
 
-          <p>
-            Loading Dashboard...
-          </p>
+        <div
+          style={{
+            background: "#fff",
+            padding: "20px",
+            borderRadius: "10px",
+          }}
+        >
+          <h3>
+            Total Applications
+          </h3>
 
-        ) : (
+          <h1>
+            {
+              stats.totalApplications
+            }
+          </h1>
+        </div>
 
-          <div>
 
-            <h2>
-              Total Markets:
-              {" "}
-              {markets.length}
-            </h2>
+        <div
+          style={{
+            background: "#fff",
+            padding: "20px",
+            borderRadius: "10px",
+          }}
+        >
+          <h3>
+            Approved Loans
+          </h3>
 
-            <h2>
-              Total Agents:
-              {" "}
-              {agents.length}
-            </h2>
+          <h1>
+            {
+              stats.approvedLoans
+            }
+          </h1>
+        </div>
 
-          </div>
-        )
-      }
+
+        <div
+          style={{
+            background: "#fff",
+            padding: "20px",
+            borderRadius: "10px",
+          }}
+        >
+          <h3>
+            Active Loans
+          </h3>
+
+          <h1>
+            {
+              stats.activeLoans
+            }
+          </h1>
+        </div>
+
+
+        <div
+          style={{
+            background: "#fff",
+            padding: "20px",
+            borderRadius: "10px",
+          }}
+        >
+          <h3>
+            Completed Loans
+          </h3>
+
+          <h1>
+            {
+              stats.completedLoans
+            }
+          </h1>
+        </div>
+
+
+        <div
+          style={{
+            background: "#fff",
+            padding: "20px",
+            borderRadius: "10px",
+          }}
+        >
+          <h3>
+            Total Disbursed
+          </h3>
+
+          <h1>
+            {
+              stats.totalDisbursed
+            }
+          </h1>
+        </div>
+
+
+        <div
+          style={{
+            background: "#fff",
+            padding: "20px",
+            borderRadius: "10px",
+          }}
+        >
+          <h3>
+            Total Collected
+          </h3>
+
+          <h1>
+            {
+              stats.totalCollected
+            }
+          </h1>
+        </div>
+
+      </div>
+
+
+      {/* CHARTS */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns:
+            "1fr 1fr",
+          gap: "30px",
+          marginTop: "40px",
+        }}
+      >
+
+        {/* PIE CHART */}
+        <div
+          style={{
+            background: "#fff",
+            padding: "20px",
+            borderRadius: "10px",
+            height: "400px",
+          }}
+        >
+
+          <h2>
+            Loan Status Distribution
+          </h2>
+
+          <ResponsiveContainer
+            width="100%"
+            height="90%"
+          >
+
+            <PieChart>
+
+              <Pie
+                data={pieData}
+                dataKey="value"
+                outerRadius={120}
+                label
+              >
+
+                <Cell fill="#0088FE" />
+                <Cell fill="#00C49F" />
+                <Cell fill="#FFBB28" />
+
+              </Pie>
+
+              <Tooltip />
+
+            </PieChart>
+
+          </ResponsiveContainer>
+
+        </div>
+
+
+        {/* BAR CHART */}
+        <div
+          style={{
+            background: "#fff",
+            padding: "20px",
+            borderRadius: "10px",
+            height: "400px",
+          }}
+        >
+
+          <h2>
+            Loan Analytics
+          </h2>
+
+          <ResponsiveContainer
+            width="100%"
+            height="90%"
+          >
+
+            <BarChart
+              data={barData}
+            >
+
+              <CartesianGrid
+                strokeDasharray="3 3"
+              />
+
+              <XAxis dataKey="name" />
+
+              <YAxis />
+
+              <Tooltip />
+
+              <Bar
+                dataKey="value"
+                fill="#8884d8"
+              />
+
+            </BarChart>
+
+          </ResponsiveContainer>
+
+        </div>
+
+      </div>
 
     </div>
   );

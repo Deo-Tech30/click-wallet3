@@ -14,6 +14,13 @@ function AdminLayout({
       }}
     >
 
+<a href="/admin/applications">
+  Applications
+</a>
+
+
+
+
       <Sidebar />
 
       <div
