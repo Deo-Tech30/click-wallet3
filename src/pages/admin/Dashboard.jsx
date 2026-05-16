@@ -245,6 +245,24 @@ function Dashboard() {
 
       </div>
 
+<div
+  style={{
+    background: "#fff",
+    padding: "20px",
+    borderRadius: "10px",
+    border: "2px solid red",
+  }}
+>
+  <h3>
+    Overdue Loans
+  </h3>
+
+  <h1>
+    {
+      stats.overdueLoans
+    }
+  </h1>
+</div>
 
       {/* CHARTS */}
       <div
@@ -266,6 +284,7 @@ function Dashboard() {
             height: "400px",
           }}
         >
+
 
           <h2>
             Loan Status Distribution
@@ -340,6 +359,102 @@ function Dashboard() {
 
             </BarChart>
 
+
+{/* AGENT PERFORMANCE SECTION */}
+<div
+  style={{
+    marginTop: "40px",
+    background: "#fff",
+    padding: "20px",
+    borderRadius: "10px",
+  }}
+>
+
+  <h2>
+    Agent Performance
+  </h2>
+
+  {
+    stats.agentStats.map(agent => (
+
+      <div
+        key={agent.agentId}
+        style={{
+          borderBottom: "1px solid #eee",
+          padding: "10px 0",
+        }}
+      >
+
+        <p>
+          <strong>Agent:</strong>{" "}
+          {agent.agentId}
+        </p>
+
+        <p>
+          Total Applications: {agent.total}
+        </p>
+
+        <p>
+          Approved: {agent.approved}
+        </p>
+
+        <p>
+          Active: {agent.active}
+        </p>
+
+      </div>
+    ))
+  }
+
+{/* RISK ANALYTICS */}
+<div
+  style={{
+    marginTop: "40px",
+    background: "#fff",
+    padding: "20px",
+    borderRadius: "10px",
+  }}
+>
+
+  <h2>
+    Loan Risk Analytics
+  </h2>
+
+  <div
+    style={{
+      display: "grid",
+      gridTemplateColumns: "repeat(3, 1fr)",
+      gap: "20px",
+    }}
+  >
+
+    <div>
+      <h3>Low Risk</h3>
+      <h1 style={{ color: "green" }}>
+        {stats.lowRisk}
+      </h1>
+    </div>
+
+    <div>
+      <h3>Medium Risk</h3>
+      <h1 style={{ color: "orange" }}>
+        {stats.mediumRisk}
+      </h1>
+    </div>
+
+    <div>
+      <h3>High Risk</h3>
+      <h1 style={{ color: "red" }}>
+        {stats.highRisk}
+      </h1>
+    </div>
+
+  </div>
+
+</div>
+
+
+</div>
           </ResponsiveContainer>
 
         </div>
