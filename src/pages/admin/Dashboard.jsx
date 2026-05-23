@@ -1,12 +1,4 @@
-import {
-  useEffect,
-  useState,
-} from "react";
-
-import {
-  getDashboardStats,
-} from "../../services/dashboardService";
-
+import { useEffect, useState } from "react";
 import {
   PieChart,
   Pie,
@@ -20,87 +12,111 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
+import {
+  collection,
+  onSnapshot,
+} from "firebase/firestore";
+
+import { db } from "../../firebase/config";
+
 
 function Dashboard() {
 
-  const [stats, setStats] =
-    useState(null);
+  const [applications, setApplications] =
+    useState([]);
 
 
+  /* =========================
+     REAL-TIME LISTENER
+  ========================= */
   useEffect(() => {
 
-    loadStats();
+    const unsub =
+      onSnapshot(
+        collection(db, "applications"),
+        (snapshot) => {
+
+          const data =
+            snapshot.docs.map(doc => ({
+              id: doc.id,
+              ...doc.data(),
+            }));
+
+          setApplications(data);
+        }
+      );
+
+    return () => unsub();
 
   }, []);
 
 
-  const loadStats =
-    async () => {
-
-      try {
-
-        const data =
-          await getDashboardStats();
-
-        setStats(data);
-
-      } catch (error) {
-
-        console.error(error);
-      }
-    };
+  /* =========================
+     SAFE HELPER
+  ========================= */
+  const safe =
+    (v) => Number(v || 0);
 
 
-  if (!stats) {
+  /* =========================
+     DERIVED STATS (LIVE)
+  ========================= */
+  const totalApplications =
+    applications.length;
 
-    return (
-      <p>
-        Loading Dashboard...
-      </p>
+  const approvedLoans =
+    applications.filter(
+      a => a.status === "approved"
+    ).length;
+
+  const activeLoans =
+    applications.filter(
+      a => a.status === "active"
+    ).length;
+
+  const completedLoans =
+    applications.filter(
+      a => a.status === "completed"
+    ).length;
+
+  const overdueLoans =
+    applications.filter(
+      a =>
+        a.status !== "completed" &&
+        a.dueDate &&
+        new Date(a.dueDate) < new Date()
+    ).length;
+
+  const totalDisbursed =
+    applications.reduce(
+      (sum, a) =>
+        sum + safe(a.amount),
+      0
     );
-  }
+
+  const totalCollected =
+    applications.reduce(
+      (sum, a) =>
+        sum + safe(a.totalPaid),
+      0
+    );
 
 
+  /* =========================
+     PIE DATA
+  ========================= */
   const pieData = [
-
-    {
-      name: "Approved",
-      value: stats.approvedLoans,
-    },
-
-    {
-      name: "Active",
-      value: stats.activeLoans,
-    },
-
-    {
-      name: "Completed",
-      value: stats.completedLoans,
-    },
+    { name: "Approved", value: approvedLoans },
+    { name: "Active", value: activeLoans },
+    { name: "Completed", value: completedLoans },
   ];
 
 
   const barData = [
-
-    {
-      name: "Applications",
-      value: stats.totalApplications,
-    },
-
-    {
-      name: "Approved",
-      value: stats.approvedLoans,
-    },
-
-    {
-      name: "Active",
-      value: stats.activeLoans,
-    },
-
-    {
-      name: "Completed",
-      value: stats.completedLoans,
-    },
+    { name: "Applications", value: totalApplications },
+    { name: "Approved", value: approvedLoans },
+    { name: "Active", value: activeLoans },
+    { name: "Completed", value: completedLoans },
   ];
 
 
@@ -108,186 +124,101 @@ function Dashboard() {
 
     <div
       style={{
-        padding: "30px",
+        padding: 30,
         background: "#f4f6f9",
-        minHeight: "100vh",
       }}
     >
 
       <h1>
-        Admin Dashboard
+        Admin Dashboard (LIVE)
       </h1>
 
 
-      {/* METRIC CARDS */}
+      {/* CARDS */}
       <div
         style={{
           display: "grid",
           gridTemplateColumns:
-            "repeat(3, 1fr)",
-          gap: "20px",
-          marginTop: "30px",
+            "repeat(3,1fr)",
+          gap: 20,
         }}
       >
 
-        <div
-          style={{
-            background: "#fff",
-            padding: "20px",
-            borderRadius: "10px",
-          }}
-        >
-          <h3>
-            Total Applications
-          </h3>
+        <Card
+          title="Applications"
+          value={totalApplications}
+        />
 
-          <h1>
-            {
-              stats.totalApplications
-            }
-          </h1>
-        </div>
+        <Card
+          title="Approved"
+          value={approvedLoans}
+        />
 
+        <Card
+          title="Active"
+          value={activeLoans}
+        />
 
-        <div
-          style={{
-            background: "#fff",
-            padding: "20px",
-            borderRadius: "10px",
-          }}
-        >
-          <h3>
-            Approved Loans
-          </h3>
+        <Card
+          title="Completed"
+          value={completedLoans}
+        />
 
-          <h1>
-            {
-              stats.approvedLoans
-            }
-          </h1>
-        </div>
+        <Card
+          title="Disbursed"
+          value={totalDisbursed}
+        />
 
-
-        <div
-          style={{
-            background: "#fff",
-            padding: "20px",
-            borderRadius: "10px",
-          }}
-        >
-          <h3>
-            Active Loans
-          </h3>
-
-          <h1>
-            {
-              stats.activeLoans
-            }
-          </h1>
-        </div>
-
-
-        <div
-          style={{
-            background: "#fff",
-            padding: "20px",
-            borderRadius: "10px",
-          }}
-        >
-          <h3>
-            Completed Loans
-          </h3>
-
-          <h1>
-            {
-              stats.completedLoans
-            }
-          </h1>
-        </div>
-
-
-        <div
-          style={{
-            background: "#fff",
-            padding: "20px",
-            borderRadius: "10px",
-          }}
-        >
-          <h3>
-            Total Disbursed
-          </h3>
-
-          <h1>
-            {
-              stats.totalDisbursed
-            }
-          </h1>
-        </div>
-
-
-        <div
-          style={{
-            background: "#fff",
-            padding: "20px",
-            borderRadius: "10px",
-          }}
-        >
-          <h3>
-            Total Collected
-          </h3>
-
-          <h1>
-            {
-              stats.totalCollected
-            }
-          </h1>
-        </div>
+        <Card
+          title="Collected"
+          value={totalCollected}
+        />
 
       </div>
 
-<div
-  style={{
-    background: "#fff",
-    padding: "20px",
-    borderRadius: "10px",
-    border: "2px solid red",
-  }}
->
-  <h3>
-    Overdue Loans
-  </h3>
 
-  <h1>
-    {
-      stats.overdueLoans
-    }
-  </h1>
-</div>
+      {/* OVERDUE */}
+      <div
+        style={{
+          marginTop: 20,
+          background: "#fff",
+          padding: 20,
+        }}
+      >
+
+        <h3>
+          Overdue Loans
+        </h3>
+
+        <h2>
+          {overdueLoans}
+        </h2>
+
+      </div>
+
 
       {/* CHARTS */}
       <div
         style={{
-          display: "grid",
-          gridTemplateColumns:
-            "1fr 1fr",
-          gap: "30px",
-          marginTop: "40px",
+          display: "flex",
+          flexDirection: "column",
+          gap: 30,
+          marginTop: 30,
         }}
       >
 
-        {/* PIE CHART */}
+
+        {/* PIE */}
         <div
           style={{
             background: "#fff",
-            padding: "20px",
-            borderRadius: "10px",
-            height: "400px",
+            padding: 20,
+            height: 400,
           }}
         >
 
-
           <h2>
-            Loan Status Distribution
+            Loan Distribution
           </h2>
 
           <ResponsiveContainer
@@ -319,13 +250,12 @@ function Dashboard() {
         </div>
 
 
-        {/* BAR CHART */}
+        {/* BAR */}
         <div
           style={{
             background: "#fff",
-            padding: "20px",
-            borderRadius: "10px",
-            height: "400px",
+            padding: 20,
+            height: 400,
           }}
         >
 
@@ -338,18 +268,14 @@ function Dashboard() {
             height="90%"
           >
 
-            <BarChart
-              data={barData}
-            >
+            <BarChart data={barData}>
 
               <CartesianGrid
                 strokeDasharray="3 3"
               />
 
               <XAxis dataKey="name" />
-
               <YAxis />
-
               <Tooltip />
 
               <Bar
@@ -359,102 +285,6 @@ function Dashboard() {
 
             </BarChart>
 
-
-{/* AGENT PERFORMANCE SECTION */}
-<div
-  style={{
-    marginTop: "40px",
-    background: "#fff",
-    padding: "20px",
-    borderRadius: "10px",
-  }}
->
-
-  <h2>
-    Agent Performance
-  </h2>
-
-  {
-    stats.agentStats.map(agent => (
-
-      <div
-        key={agent.agentId}
-        style={{
-          borderBottom: "1px solid #eee",
-          padding: "10px 0",
-        }}
-      >
-
-        <p>
-          <strong>Agent:</strong>{" "}
-          {agent.agentId}
-        </p>
-
-        <p>
-          Total Applications: {agent.total}
-        </p>
-
-        <p>
-          Approved: {agent.approved}
-        </p>
-
-        <p>
-          Active: {agent.active}
-        </p>
-
-      </div>
-    ))
-  }
-
-{/* RISK ANALYTICS */}
-<div
-  style={{
-    marginTop: "40px",
-    background: "#fff",
-    padding: "20px",
-    borderRadius: "10px",
-  }}
->
-
-  <h2>
-    Loan Risk Analytics
-  </h2>
-
-  <div
-    style={{
-      display: "grid",
-      gridTemplateColumns: "repeat(3, 1fr)",
-      gap: "20px",
-    }}
-  >
-
-    <div>
-      <h3>Low Risk</h3>
-      <h1 style={{ color: "green" }}>
-        {stats.lowRisk}
-      </h1>
-    </div>
-
-    <div>
-      <h3>Medium Risk</h3>
-      <h1 style={{ color: "orange" }}>
-        {stats.mediumRisk}
-      </h1>
-    </div>
-
-    <div>
-      <h3>High Risk</h3>
-      <h1 style={{ color: "red" }}>
-        {stats.highRisk}
-      </h1>
-    </div>
-
-  </div>
-
-</div>
-
-
-</div>
           </ResponsiveContainer>
 
         </div>
@@ -464,5 +294,33 @@ function Dashboard() {
     </div>
   );
 }
+
+
+/* =========================
+   CARD COMPONENT
+========================= */
+function Card({ title, value }) {
+
+  return (
+
+    <div
+      style={{
+        background: "#fff",
+        padding: 15,
+      }}
+    >
+
+      <h4>
+        {title}
+      </h4>
+
+      <h2>
+        {value}
+      </h2>
+
+    </div>
+  );
+}
+
 
 export default Dashboard;

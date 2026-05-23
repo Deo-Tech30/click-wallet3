@@ -1,85 +1,61 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-} from "react";
-
-import {
-  doc,
-  onSnapshot,
-} from "firebase/firestore";
-
-import {
-  auth,
-  db,
-} from "../firebase/config";
-
-import {
-  onAuthStateChanged,
-} from "firebase/auth";
+import { createContext, useContext, useEffect, useState } from "react";
+import { onAuthStateChanged, signOut } from "firebase/auth";
+import { doc, getDoc } from "firebase/firestore";
+import { auth, db } from "../firebase/config";
 
 const AuthContext = createContext();
 
-export const AuthProvider = ({ children }) => {
-
+export function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null);
   const [userProfile, setUserProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-
-    let unsubscribeProfile = null;
-
-    const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
-
-      // cleanup previous listener first
-      if (unsubscribeProfile) {
-        unsubscribeProfile();
-        unsubscribeProfile = null;
-      }
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      setCurrentUser(user);
 
       if (user) {
+        try {
+          const userRef = doc(db, "users", user.uid);
+          const snap = await getDoc(userRef);
 
-        setCurrentUser(user);
-
-        const userRef = doc(db, "users", user.uid);
-
-        unsubscribeProfile = onSnapshot(userRef, (snapshot) => {
-
-          if (snapshot.exists()) {
-            setUserProfile(snapshot.data());
+          if (snap.exists()) {
+            setUserProfile(snap.data());
           } else {
             setUserProfile(null);
           }
-
-          setLoading(false);
-        });
-
+        } catch (error) {
+          console.error("Profile load error:", error);
+          setUserProfile(null);
+        }
       } else {
-
-        setCurrentUser(null);
         setUserProfile(null);
-        setLoading(false);
       }
+
+      setLoading(false);
     });
 
-    return () => {
-      unsubscribeAuth();
-      if (unsubscribeProfile) unsubscribeProfile();
-    };
-
+    return unsubscribe;
   }, []);
 
+  const logout = async () => {
+    await signOut(auth);
+  };
+
   return (
-    <AuthContext.Provider value={{
-      currentUser,
-      userProfile,
-      loading, // IMPORTANT: expose loading for guards
-    }}>
+    <AuthContext.Provider
+      value={{
+        currentUser,
+        userProfile,
+        loading,
+        logout,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
-};
+}
 
-export const useAuth = () => useContext(AuthContext);
+export function useAuth() {
+  return useContext(AuthContext);
+}

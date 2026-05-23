@@ -1,68 +1,35 @@
-import { Link } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import { Navigate } from "react-router-dom";
 
+function AgentLayout({ children }) {
+  const { currentUser, userProfile, loading } = useAuth();
 
-function AgentLayout({
-  children,
-}) {
+  console.log("USER PROFILE:", userProfile);
 
-  return (
+  // 1. WAIT FOR AUTH
+  if (loading) {
+    return <p>Loading session...</p>;
+  }
 
-    <div
-      style={{
-        display: "flex",
-        minHeight: "100vh",
-      }}
-    >
+  // 2. NOT LOGGED IN
+  if (!currentUser) {
+    return <Navigate to="/" />;
+  }
 
-      <div
-        style={{
-          width: "220px",
-          padding: "20px",
-          borderRight:
-            "1px solid #ccc",
-          background: "#f5f5f5",
-        }}
-      >
+  // 3. WAIT FOR PROFILE
+  if (!userProfile || !userProfile.role) {
+    return <p>Loading role...</p>;
+  }
 
-        <h2>
-          AGENT PANEL
-        </h2>
+  // 4. ROLE CHECK (UPDATED FOR YOUR TESTING)
+  const allowedRoles = ["agent", "trader"];
 
-        <nav>
+  if (!allowedRoles.includes(userProfile.role)) {
+    return <Navigate to="/" />;
+  }
 
-          <p>
-            <Link
-              to="/agent/traders"
-            >
-              Traders
-            </Link>
-          </p>
-
-          <p>
-            <Link
-              to="/agent/offers"
-            >
-              Loan Offers
-            </Link>
-          </p>
-
-        </nav>
-
-      </div>
-
-      <div
-        style={{
-          flex: 1,
-          padding: "20px",
-        }}
-      >
-
-        {children}
-
-      </div>
-
-    </div>
-  );
+  // 5. ALLOW ACCESS
+  return <div>{children}</div>;
 }
 
 export default AgentLayout;

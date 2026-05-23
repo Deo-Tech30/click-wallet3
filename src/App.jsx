@@ -1,5 +1,3 @@
-import ApplicationManagement from "./pages/admin/ApplicationManagement";
-import Applications from "./pages/agent/Applications";
 import {
   BrowserRouter,
   Routes,
@@ -9,6 +7,7 @@ import {
 } from "react-router-dom";
 
 import { useState } from "react";
+
 import { useAuth } from "./context/AuthContext";
 
 import {
@@ -20,99 +19,155 @@ import {
 import AdminLayout from "./layouts/AdminLayout";
 import AgentLayout from "./layouts/AgentLayout";
 
-/* ADMIN PAGES */
+/* ADMIN */
 import Dashboard from "./pages/admin/Dashboard";
 import Markets from "./pages/admin/Markets";
 import Agents from "./pages/admin/Agents";
+import ApplicationManagement from "./pages/admin/ApplicationManagement";
 
-/* AGENT PAGES */
+/* AGENT */
 import Offers from "./pages/agent/Offers";
 import Traders from "./pages/agent/Traders";
-
+import Applications from "./pages/agent/Applications";
 
 
 /* =========================
-   HOME PAGE (RESTORED)
+   HOME PAGE
 ========================= */
 function Home() {
 
   const navigate = useNavigate();
 
-  const { currentUser, userProfile } = useAuth();
+  const { currentUser, userProfile } =
+    useAuth();
 
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] =
+    useState("");
 
-  const handleLogin = async () => {
-    try {
-      await loginUser(email, password);
-    } catch (error) {
-      console.error(error);
-    }
-  };
+  const [password, setPassword] =
+    useState("");
+
+
+  const handleLogin =
+    async () => {
+
+      try {
+
+        await loginUser(
+          email,
+          password
+        );
+
+      } catch (error) {
+
+        console.error(error);
+      }
+    };
+
 
   return (
-    <div style={{ padding: "40px" }}>
 
-      <Link to="/agent/offers">Offers</Link>
-<Link to="/agent/traders">Traders</Link>
-<Link to="/agent/applications">Applications</Link>
+    <div
+      style={{
+        padding: "40px",
+      }}
+    >
 
-      <h1>CLIC-WALLET</h1>
+      <h1>
+        CLIC-WALLET
+      </h1>
+
 
       {currentUser ? (
+
         <div>
 
-          <h2>Logged In</h2>
+          <h2>
+            Logged In
+          </h2>
 
-          <p>Email: {currentUser.email}</p>
-          <p>Role: {userProfile?.role || "loading..."}</p>
+          <p>
+            Email:
+            {" "}
+            {currentUser.email}
+          </p>
 
-          <button onClick={logoutUser}>
+          <p>
+            Role:
+            {" "}
+            {userProfile?.role || "loading..."}
+          </p>
+
+          <button
+            onClick={logoutUser}
+          >
             Logout
           </button>
 
-          <br /><br />
+          <br />
+          <br />
 
-          {/* ===== RESTORED HOME LINKS ===== */}
 
           {userProfile?.role === "admin" && (
-            <button onClick={() => navigate("/admin")}>
+
+            <button
+              onClick={() =>
+                navigate("/admin")
+              }
+            >
               Go To Admin Panel
             </button>
           )}
 
+
           {userProfile?.role === "agent" && (
-            <button onClick={() => navigate("/agent/offers")}>
+
+            <button
+              onClick={() =>
+                navigate("/agent/offers")
+              }
+            >
               Go To Agent Panel
             </button>
           )}
 
         </div>
+
       ) : (
+
         <div>
 
-          <h2>Login</h2>
+          <h2>
+            Login
+          </h2>
 
           <input
             type="email"
             placeholder="Email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) =>
+              setEmail(e.target.value)
+            }
           />
 
-          <br /><br />
+          <br />
+          <br />
 
           <input
             type="password"
             placeholder="Password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) =>
+              setPassword(e.target.value)
+            }
           />
 
-          <br /><br />
+          <br />
+          <br />
 
-          <button onClick={handleLogin}>
+          <button
+            onClick={handleLogin}
+          >
             Login
           </button>
 
@@ -125,17 +180,21 @@ function Home() {
 
 
 /* =========================
-   APP ROUTES (UNCHANGED & STABLE)
+   APP ROUTES
 ========================= */
 function App() {
 
   return (
+
     <BrowserRouter>
 
       <Routes>
 
         {/* HOME */}
-        <Route path="/" element={<Home />} />
+        <Route
+          path="/"
+          element={<Home />}
+        />
 
         {/* ADMIN */}
         <Route
@@ -161,6 +220,15 @@ function App() {
           element={
             <AdminLayout>
               <Agents />
+            </AdminLayout>
+          }
+        />
+
+        <Route
+          path="/admin/applications"
+          element={
+            <AdminLayout>
+              <ApplicationManagement />
             </AdminLayout>
           }
         />
@@ -192,19 +260,12 @@ function App() {
             </AgentLayout>
           }
         />
-<Route
-  path="/admin/applications"
-  element={
-    <AdminLayout>
-      <ApplicationManagement />
-    </AdminLayout>
-  }
-/>
-
-        
 
         {/* FALLBACK */}
-        <Route path="*" element={<Navigate to="/" />} />
+        <Route
+          path="*"
+          element={<Navigate to="/" />}
+        />
 
       </Routes>
 

@@ -12,6 +12,9 @@ function ApplicationManagement() {
     useState([]);
 
 
+  /* =========================
+     LOAD APPLICATIONS
+  ========================= */
   const loadApplications =
     async () => {
 
@@ -36,6 +39,9 @@ function ApplicationManagement() {
   }, []);
 
 
+  /* =========================
+     STATUS ACTIONS
+  ========================= */
   const handleApprove =
     async (id) => {
 
@@ -84,55 +90,124 @@ function ApplicationManagement() {
     };
 
 
+  /* =========================
+     REPAYMENT ENGINE
+  ========================= */
   const handleRepayment =
     async (app) => {
 
-      const payment =
-        Number(
-          app.repaymentInput || 0
-        );
+      try {
 
-      if (payment <= 0) {
+        if (
+          app.status === "completed"
+        ) {
+
+          alert(
+            "Loan already completed"
+          );
+
+          return;
+        }
+
+        const payment =
+          Number(
+            app.repaymentInput || 0
+          );
+
+        if (payment <= 0) {
+
+          alert(
+            "Enter valid repayment"
+          );
+
+          return;
+        }
+
+        const currentPaid =
+          Number(
+            app.totalPaid || 0
+          );
+
+        const loanAmount =
+          Number(
+            app.amount || 0
+          );
+
+        const newTotalPaid =
+          currentPaid + payment;
+
+        if (
+          newTotalPaid > loanAmount
+        ) {
+
+          alert(
+            "Payment exceeds loan balance"
+          );
+
+          return;
+        }
+
+        const newBalance =
+          loanAmount -
+          newTotalPaid;
+
+        let newStatus =
+          app.status;
+
+        if (newBalance <= 0) {
+
+          newStatus =
+            "completed";
+        }
+
+        await updateApplicationStatus(
+          app.id,
+          newStatus,
+          {
+            totalPaid:
+              newTotalPaid,
+
+            remainingBalance:
+              newBalance,
+          }
+        );
 
         alert(
-          "Enter valid repayment"
+          "Repayment Recorded"
         );
 
-        return;
+        loadApplications();
+
+      } catch (error) {
+
+        console.error(error);
       }
+    };
 
-      const newTotalPaid =
-        (app.totalPaid || 0)
-        + payment;
 
-      const newBalance =
-        app.amount
-        - newTotalPaid;
+  /* =========================
+     STATUS COLORS
+  ========================= */
+  const getStatusColor =
+    (status) => {
 
-      let newStatus =
-        app.status;
+      switch (status) {
 
-      if (newBalance <= 0) {
+        case "approved":
+          return "#2196f3";
 
-        newStatus =
-          "completed";
+        case "active":
+          return "#ff9800";
+
+        case "completed":
+          return "#4caf50";
+
+        case "rejected":
+          return "#f44336";
+
+        default:
+          return "#999";
       }
-
-      await updateApplicationStatus(
-        app.id,
-        newStatus,
-        {
-          totalPaid:
-            newTotalPaid,
-
-          remainingBalance:
-            newBalance <= 0
-              ? 0
-              : newBalance,
-        }
-      );
-
-      loadApplications();
     };
 
 
@@ -150,7 +225,15 @@ function ApplicationManagement() {
         Application Management
       </h1>
 
-      {
+
+      {(applications || []).length === 0 ? (
+
+        <p>
+          No applications found
+        </p>
+
+      ) : (
+
         applications.map((app) => {
 
           const isOverdue =
@@ -228,7 +311,9 @@ function ApplicationManagement() {
                   Total Paid:
                 </strong>
                 {" "}
-                {app.totalPaid || 0}
+                {Number(
+                  app.totalPaid || 0
+                )}
               </p>
 
               <p>
@@ -236,10 +321,9 @@ function ApplicationManagement() {
                   Remaining Balance:
                 </strong>
                 {" "}
-                {
-                  app.remainingBalance
-                  ?? app.amount
-                }
+                {Number(
+                  app.remainingBalance || 0
+                )}
               </p>
 
               <p>
@@ -257,26 +341,47 @@ function ApplicationManagement() {
               </p>
 
               <p>
+
                 <strong>
                   Status:
                 </strong>
+
                 {" "}
-                {app.status}
+
+                <span
+                  style={{
+                    background:
+                      getStatusColor(
+                        app.status
+                      ),
+
+                    color: "#fff",
+
+                    padding:
+                      "4px 10px",
+
+                    borderRadius:
+                      "20px",
+                  }}
+                >
+                  {app.status}
+                </span>
+
               </p>
 
-              {
-                isOverdue && (
 
-                  <p
-                    style={{
-                      color: "red",
-                      fontWeight: "bold",
-                    }}
-                  >
-                    OVERDUE LOAN
-                  </p>
-                )
-              }
+              {isOverdue && (
+
+                <p
+                  style={{
+                    color: "red",
+                    fontWeight: "bold",
+                  }}
+                >
+                  OVERDUE LOAN
+                </p>
+              )}
+
 
               <br />
 
@@ -326,16 +431,22 @@ function ApplicationManagement() {
                 Complete
               </button>
 
+
               <br />
               <br />
 
               <input
                 type="number"
                 placeholder="Repayment Amount"
+
                 onChange={(e) =>
                   app.repaymentInput =
                     e.target.value
                 }
+
+                style={{
+                  padding: "10px",
+                }}
               />
 
               {" "}
@@ -353,7 +464,7 @@ function ApplicationManagement() {
             </div>
           );
         })
-      }
+      )}
 
     </div>
   );

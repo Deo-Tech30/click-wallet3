@@ -12,31 +12,44 @@ function Applications() {
 
   const { currentUser } = useAuth();
 
-  const [amount, setAmount] = useState("");
-  const [purpose, setPurpose] = useState("");
-  const [durationDays, setDurationDays] = useState("");
-  const [incomeSource, setIncomeSource] = useState("");
+  const [amount, setAmount] =
+    useState("");
 
-  const [applications, setApplications] = useState([]);
+  const [purpose, setPurpose] =
+    useState("");
 
-  const loadApplications = async () => {
+  const [durationDays, setDurationDays] =
+    useState("");
 
-    if (!currentUser) return;
+  const [incomeSource, setIncomeSource] =
+    useState("");
 
-    try {
+  const [applications, setApplications] =
+    useState([]);
 
-      const data =
-        await getAgentApplications(
-          currentUser.uid
-        );
 
-      setApplications(data);
+  /* =========================
+     LOAD APPLICATIONS
+  ========================= */
+  const loadApplications =
+    async () => {
 
-    } catch (error) {
+      try {
 
-      console.error(error);
-    }
-  };
+        if (!currentUser) return;
+
+        const data =
+          await getAgentApplications(
+            currentUser.uid
+          );
+
+        setApplications(data);
+
+      } catch (error) {
+
+        console.error(error);
+      }
+    };
 
 
   useEffect(() => {
@@ -46,12 +59,27 @@ function Applications() {
   }, [currentUser]);
 
 
+  /* =========================
+     SUBMIT APPLICATION
+  ========================= */
   const handleSubmit =
     async () => {
 
-      if (!currentUser) return;
-
       try {
+
+        if (
+          !amount ||
+          !purpose ||
+          !durationDays ||
+          !incomeSource
+        ) {
+
+          alert(
+            "Fill all fields"
+          );
+
+          return;
+        }
 
         await createApplication({
 
@@ -67,42 +95,11 @@ function Applications() {
 
           agentId:
             currentUser.uid,
-
-          status:
-            "pending",
         });
-
-        totalPaid:
-  0,
-
-remainingBalance;
-  Number(amount),
 
         alert(
           "Application Submitted"
         );
-
-        status:
-  "pending",
-
-totalPaid;
-  0,
-
-remainingBalance;
-  Number(amount),
-
-startDate;
-  new Date().toISOString(),
-
-dueDate;
-  new Date(
-    Date.now() +
-    Number(durationDays)
-    * 24
-    * 60
-    * 60
-    * 1000
-  ).toISOString(),
 
         setAmount("");
         setPurpose("");
@@ -123,6 +120,8 @@ dueDate;
     <div
       style={{
         padding: "20px",
+        background: "#f4f6f9",
+        minHeight: "100vh",
       }}
     >
 
@@ -130,22 +129,36 @@ dueDate;
         Loan Applications
       </h1>
 
+
+      {/* FORM */}
       <div
         style={{
-          background: "#f5f5f5",
+          background: "#fff",
           padding: "20px",
-          borderRadius: "10px",
+          borderRadius: "12px",
           marginBottom: "30px",
         }}
       >
 
+        <h2>
+          Submit New Application
+        </h2>
+
+        <br />
+
         <input
           type="number"
-          placeholder="Amount"
+          placeholder="Loan Amount"
           value={amount}
           onChange={(e) =>
-            setAmount(e.target.value)
+            setAmount(
+              e.target.value
+            )
           }
+          style={{
+            width: "100%",
+            padding: "12px",
+          }}
         />
 
         <br />
@@ -156,8 +169,14 @@ dueDate;
           placeholder="Purpose"
           value={purpose}
           onChange={(e) =>
-            setPurpose(e.target.value)
+            setPurpose(
+              e.target.value
+            )
           }
+          style={{
+            width: "100%",
+            padding: "12px",
+          }}
         />
 
         <br />
@@ -172,6 +191,10 @@ dueDate;
               e.target.value
             )
           }
+          style={{
+            width: "100%",
+            padding: "12px",
+          }}
         />
 
         <br />
@@ -186,6 +209,10 @@ dueDate;
               e.target.value
             )
           }
+          style={{
+            width: "100%",
+            padding: "12px",
+          }}
         />
 
         <br />
@@ -193,6 +220,10 @@ dueDate;
 
         <button
           onClick={handleSubmit}
+          style={{
+            padding: "12px 20px",
+            cursor: "pointer",
+          }}
         >
           Submit Application
         </button>
@@ -200,56 +231,92 @@ dueDate;
       </div>
 
 
-      <h2>
-        My Applications
-      </h2>
+      {/* APPLICATIONS */}
+      <div>
 
-      {
-        applications.map((app) => (
+        <h2>
+          My Applications
+        </h2>
 
-          <div
-            key={app.id}
-            style={{
-              border: "1px solid #ddd",
-              padding: "15px",
-              marginBottom: "15px",
-              borderRadius: "10px",
-            }}
-          >
+        {(applications || []).length === 0 ? (
 
-            <p>
-              Amount:
-              {" "}
-              {app.amount}
-            </p>
+          <p>
+            No applications found
+          </p>
 
-            <p>
-              Purpose:
-              {" "}
-              {app.purpose}
-            </p>
+        ) : (
 
-            <p>
-              Duration:
-              {" "}
-              {app.durationDays} Days
-            </p>
+          applications.map((app) => (
 
-            <p>
-              Income Source:
-              {" "}
-              {app.incomeSource}
-            </p>
+            <div
+              key={app.id}
+              style={{
+                background: "#fff",
+                padding: "20px",
+                marginBottom: "20px",
+                borderRadius: "12px",
+              }}
+            >
 
-            <p>
-              Status:
-              {" "}
-              {app.status}
-            </p>
+              <p>
+                <strong>
+                  Amount:
+                </strong>
+                {" "}
+                {app.amount}
+              </p>
 
-          </div>
-        ))
-      }
+              <p>
+                <strong>
+                  Purpose:
+                </strong>
+                {" "}
+                {app.purpose}
+              </p>
+
+              <p>
+                <strong>
+                  Duration:
+                </strong>
+                {" "}
+                {app.durationDays}
+                {" "}
+                Days
+              </p>
+
+              <p>
+                <strong>
+                  Income Source:
+                </strong>
+                {" "}
+                {app.incomeSource}
+              </p>
+
+              <p>
+                <strong>
+                  Status:
+                </strong>
+                {" "}
+                {app.status}
+              </p>
+
+              <p>
+                <strong>
+                  Remaining Balance:
+                </strong>
+                {" "}
+                {
+                  Number(
+                    app.remainingBalance || 0
+                  )
+                }
+              </p>
+
+            </div>
+          ))
+        )}
+
+      </div>
 
     </div>
   );

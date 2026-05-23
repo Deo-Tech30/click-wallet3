@@ -99,3 +99,48 @@ export const updateApplicationStatus =
 
     );
   };
+
+  export const recordRepayment = async (
+  applicationId,
+  applicationData,
+  paymentAmount
+) => {
+  try {
+
+    const newTotalPaid =
+      Number(applicationData.totalPaid || 0)
+      + Number(paymentAmount);
+
+    const newRemainingBalance =
+      Number(applicationData.amount || 0)
+      - newTotalPaid;
+
+    let newStatus =
+      applicationData.status;
+
+    if (newRemainingBalance <= 0) {
+      newStatus = "completed";
+    }
+
+    const applicationRef = doc(
+      db,
+      "applications",
+      applicationId
+    );
+
+    await updateDoc(applicationRef, {
+      totalPaid: newTotalPaid,
+
+      remainingBalance:
+        newRemainingBalance <= 0
+          ? 0
+          : newRemainingBalance,
+
+      status: newStatus,
+    });
+
+  } catch (error) {
+    console.error(error);
+    throw error;
+  }
+};
