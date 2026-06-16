@@ -9,6 +9,7 @@ export function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null);
   const [userProfile, setUserProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [authReady, setAuthReady] = useState(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
@@ -32,6 +33,7 @@ export function AuthProvider({ children }) {
         setUserProfile(null);
       }
 
+      setAuthReady(true);
       setLoading(false);
     });
 
@@ -48,6 +50,7 @@ export function AuthProvider({ children }) {
         currentUser,
         userProfile,
         loading,
+        authReady,
         logout,
       }}
     >

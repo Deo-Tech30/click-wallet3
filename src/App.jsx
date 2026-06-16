@@ -29,7 +29,8 @@ import ApplicationManagement from "./pages/admin/ApplicationManagement";
 import Offers from "./pages/agent/Offers";
 import Traders from "./pages/agent/Traders";
 import Applications from "./pages/agent/Applications";
-
+import AuditTrail from "./pages/admin/AuditTrail";
+import LoanDetails from "./pages/admin/LoanDetails";
 
 /* =========================
    HOME PAGE
@@ -232,6 +233,15 @@ function App() {
             </AdminLayout>
           }
         />
+<Route
+  path="/admin/loan/:loanId"
+  element={
+    <AdminLayout>
+      <LoanDetails />
+    </AdminLayout>
+  }
+/>
+
 
         {/* AGENT */}
         <Route
@@ -260,6 +270,15 @@ function App() {
             </AgentLayout>
           }
         />
+
+        <Route
+  path="/admin/audit"
+  element={
+    <AdminLayout>
+      <AuditTrail />
+    </AdminLayout>
+  }
+/>
 
         {/* FALLBACK */}
         <Route

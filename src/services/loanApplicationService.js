@@ -1,45 +1,46 @@
+import { addRepaymentRecord } from "./repaymentLedgerService";
+
+import { logAuditEvent } from "./auditService";
 import {
   collection,
   addDoc,
   getDocs,
   query,
   where,
+  updateDoc,
+  doc,
 } from "firebase/firestore";
 
 import { db } from "../firebase/config";
 
 
-export const createApplication =
-  async (applicationData) => {
+/* =========================
+   CREATE APPLICATION
+========================= */
+export const createApplication = async (
+  applicationData
+) => {
+  await addDoc(
+    collection(db, "loanApplications"),
+    {
+      ...applicationData,
+      createdAt: new Date(),
+      status: "pending",
+      totalPaid: 0,
+      remainingBalance:
+        Number(applicationData.amount || 0),
+    }
+  );
+};
 
-    await addDoc(
-      collection(
-        db,
-        "loanApplications"
-      ),
-      {
-        ...applicationData,
-
-        createdAt:
-          new Date(),
-      }
-    );
-  };
-
-
+/* =========================
+   AGENT APPLICATIONS
+========================= */
 export const getAgentApplications =
   async (agentId) => {
-
     const q = query(
-      collection(
-        db,
-        "loanApplications"
-      ),
-      where(
-        "agentId",
-        "==",
-        agentId
-      )
+      collection(db, "loanApplications"),
+      where("agentId", "==", agentId)
     );
 
     const querySnapshot =
@@ -53,14 +54,11 @@ export const getAgentApplications =
     );
   };
 
-  import {
-  updateDoc,
-  doc,
-} from "firebase/firestore";
-
+/* =========================
+   ADMIN APPLICATIONS
+========================= */
 export const getAllApplications =
   async () => {
-
     const querySnapshot =
       await getDocs(
         collection(
@@ -77,13 +75,16 @@ export const getAllApplications =
     );
   };
 
+/* =========================
+   UPDATE STATUS
+========================= */
 export const updateApplicationStatus =
   async (
     applicationId,
     status,
-    extraData = {}
+    extraData = {},
+    adminId = "ADMIN"
   ) => {
-
 
     await updateDoc(
       doc(
@@ -91,56 +92,101 @@ export const updateApplicationStatus =
         "loanApplications",
         applicationId
       ),
-      
       {
-  status,
-  ...extraData,
-}
-
+        status,
+        ...extraData,
+      }
     );
+
+    await logAuditEvent({
+      action:
+        `STATUS_${status.toUpperCase()}`,
+      performedBy: adminId,
+      targetId: applicationId,
+      metadata: extraData,
+    });
   };
 
-  export const recordRepayment = async (
-  applicationId,
-  applicationData,
-  paymentAmount
-) => {
-  try {
+/* =========================
+   RECORD REPAYMENT
+========================= */
+export const recordRepayment =
+  async (
+    applicationId,
+    applicationData,
+    paymentAmount
+  ) => {
 
-    const newTotalPaid =
-      Number(applicationData.totalPaid || 0)
-      + Number(paymentAmount);
+    try {
 
-    const newRemainingBalance =
-      Number(applicationData.amount || 0)
-      - newTotalPaid;
+      const newTotalPaid =
+        Number(
+          applicationData.totalPaid || 0
+        ) +
+        Number(paymentAmount);
 
-    let newStatus =
-      applicationData.status;
+      const newRemainingBalance =
+        Number(
+          applicationData.amount || 0
+        ) -
+        newTotalPaid;
 
-    if (newRemainingBalance <= 0) {
-      newStatus = "completed";
-    }
+      let newStatus =
+        applicationData.status;
 
-    const applicationRef = doc(
-      db,
-      "applications",
-      applicationId
-    );
-
-    await updateDoc(applicationRef, {
-      totalPaid: newTotalPaid,
-
-      remainingBalance:
+      if (
         newRemainingBalance <= 0
-          ? 0
-          : newRemainingBalance,
+      ) {
+        newStatus = "completed";
+      }
 
-      status: newStatus,
-    });
+      const applicationRef =
+        doc(
+          db,
+          "loanApplications",
+          applicationId
+        );
 
-  } catch (error) {
-    console.error(error);
-    throw error;
-  }
-};
+      await updateDoc(
+        applicationRef,
+        {
+          totalPaid: newTotalPaid,
+
+          remainingBalance:
+            newRemainingBalance <= 0
+              ? 0
+              : newRemainingBalance,
+
+          status: newStatus,
+        }
+      );
+
+      await logAuditEvent({
+        action: "REPAYMENT",
+        performedBy:
+          "SYSTEM_REPAYMENT",
+        targetId:
+          applicationId,
+        metadata: {
+          paymentAmount,
+          newTotalPaid,
+          remainingBalance:
+            newRemainingBalance,
+        },
+      });
+
+      await addRepaymentRecord({
+  loanId: applicationId,
+  amount: paymentAmount,
+  balanceAfterPayment: newRemainingBalance <= 0 ? 0 : newRemainingBalance,
+  paidBy: applicationData.agentId,
+});
+
+    } catch (error) {
+
+      console.error(error);
+      throw error;
+    }
+  };
+
+  

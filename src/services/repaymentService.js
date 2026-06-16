@@ -1,69 +1,83 @@
+import { db } from "../firebase/config";
 import {
   collection,
   addDoc,
- getDocs,
+  getDocs,
+  query,
+  where,
+  orderBy,
+  serverTimestamp,
 } from "firebase/firestore";
 
-import { db } from "../firebase/config";
-
-const repaymentsCollection = collection(
-  db,
-  "repayments"
-);
-
-
-// CREATE REPAYMENT
-export const createRepayment = async (
-  repaymentData
-) => {
+/* =========================
+   CREATE REPAYMENT RECORD (FIXED)
+========================= */
+export const addRepaymentRecord = async (data) => {
   try {
-    const docRef = await addDoc(
-      repaymentsCollection,
-      {
-        ...repaymentData,
-        paidAt: new Date(),
-      }
-    );
+    await addDoc(collection(db, "repaymentHistory"), {
+      ...data,
 
-    console.log(
-      "Repayment recorded:",
-      docRef.id
-    );
-
-    return docRef;
+      // 🔥 IMPORTANT FIX: consistent timestamp
+      createdAt: serverTimestamp(),
+    });
   } catch (error) {
-    console.error(
-      "Create repayment error:",
-      error
-    );
+    console.error("Repayment save error:", error);
   }
 };
 
-
-// GET REPAYMENTS
-export const getRepayments = async () => {
+/* =========================
+   GET REPAYMENT HISTORY
+========================= */
+export const getRepaymentHistory = async (applicationId) => {
   try {
-    const querySnapshot = await getDocs(
-      repaymentsCollection
+    const q = query(
+      collection(db, "repaymentHistory"),
+      where("applicationId", "==", applicationId),
+      orderBy("createdAt", "asc")
     );
 
-    const repayments = querySnapshot.docs.map(
-      (doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      })
-    );
+    const snapshot = await getDocs(q);
 
-    console.log(
-      "Repayments fetched:",
-      repayments
-    );
-
-    return repayments;
+    return snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    }));
   } catch (error) {
-    console.error(
-      "Fetch repayments error:",
-      error
-    );
+    console.error("History fetch error:", error);
+    return [];
   }
+};
+
+/* =========================
+   GENERATE REPAYMENT SCHEDULE
+========================= */
+export const generateRepaymentSchedule = (loan) => {
+  const amount = Number(loan.amount || 0);
+  const duration = Number(loan.durationDays || 30);
+  const interestRate = Number(loan.interestRate || 10);
+
+  const interest = (amount * interestRate) / 100;
+  const totalRepayable = amount + interest;
+  const dailyInstallment = totalRepayable / duration;
+
+  const paid = Number(loan.totalPaid || 0);
+
+  const schedule = [];
+
+  for (let i = 1; i <= duration; i++) {
+    schedule.push({
+      day: i,
+      expectedAmount: dailyInstallment,
+      paid: 0,
+      remaining: dailyInstallment,
+      status: "pending",
+    });
+  }
+
+  return {
+    interest,
+    totalRepayable,
+    dailyInstallment,
+    schedule,
+  };
 };
